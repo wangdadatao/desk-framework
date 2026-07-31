@@ -119,23 +119,32 @@ export const useSettingsStore = defineStore('settings', {
         start_at_login: this.startAtLogin
       }
       
-      try {
-        await invoke('save_settings', { settings })
-        syncLanguage(this.language)
-        this.applyTheme()
-      } catch (error) {
-        console.error('Failed to save settings:', error)
-      }
+      await invoke('save_settings', { settings })
+      syncLanguage(this.language)
+      this.applyTheme()
     },
 
     async setLanguage(language) {
+      const previousLanguage = this.language
       this.language = language
-      await this.saveSettings()
+      try {
+        await this.saveSettings()
+      } catch (error) {
+        this.language = previousLanguage
+        throw error
+      }
     },
     
     async setThemeMode(mode) {
+      const previousThemeMode = this.themeMode
       this.themeMode = mode
-      await this.saveSettings()
+      try {
+        await this.saveSettings()
+      } catch (error) {
+        this.themeMode = previousThemeMode
+        this.applyTheme()
+        throw error
+      }
     },
     
     async checkSystemTheme() {
@@ -176,11 +185,14 @@ export const useSettingsStore = defineStore('settings', {
     
     // 设置自动启动
     async setAutoLaunch(enable) {
+      const previousStartAtLogin = this.startAtLogin
       try {
         this.startAtLogin = enable
-        await this.saveSettings()
+        await invoke('set_autolaunch', { enable })
       } catch (error) {
+        this.startAtLogin = previousStartAtLogin
         console.error('Failed to set autolaunch:', error)
+        throw error
       }
     }
   }

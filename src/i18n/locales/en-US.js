@@ -50,7 +50,9 @@ export default {
     about: 'About',
     version: 'Version',
     buildTime: 'Build Time',
-    developer: 'Developer'
+    developer: 'Developer',
+    configureDuringInit: 'Configure during initialization',
+    saveFailed: 'Unable to save settings. Please try again.'
   },
   common: {
     online: 'Online',
@@ -60,7 +62,8 @@ export default {
     yesterday: 'yesterday',
     daysAgo: 'days ago',
     weeksAgo: 'weeks ago',
-    showDialog: 'Show Dialog'
+    showDialog: 'Show Dialog',
+    notAvailable: 'Not available'
   },
   tauriInfo: {
     os: 'Operating System'

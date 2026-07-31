@@ -24,9 +24,10 @@
 import { ref, onMounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { message } from '@tauri-apps/plugin-dialog'
+import { appMeta } from '../app-meta'
 
 // 简化组件，不再依赖 Tauri 特定 API
-const version = ref('1.0.0')
+const version = ref(appMeta.version)
 const osInfo = ref('')
 
 onMounted(async () => {

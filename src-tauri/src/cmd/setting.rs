@@ -28,61 +28,44 @@ impl Default for AppSettings {
     }
 }
 
-fn get_settings_path<R: Runtime>(app: &AppHandle<R>) -> PathBuf {
+fn get_settings_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     let app_dir = app
         .path()
         .app_config_dir()
-        .expect("Failed to get app config directory");
-    
-    fs::create_dir_all(&app_dir).expect("Failed to create app config directory");
-    app_dir.join("settings.json")
+        .map_err(|e| format!("Failed to get app config directory: {e}"))?;
+
+    fs::create_dir_all(&app_dir)
+        .map_err(|e| format!("Failed to create app config directory: {e}"))?;
+    Ok(app_dir.join("settings.json"))
+}
+
+fn write_settings<R: Runtime>(app: &AppHandle<R>, settings: &AppSettings) -> Result<(), String> {
+    let settings_path = get_settings_path(app)?;
+    let json = serde_json::to_string_pretty(settings)
+        .map_err(|e| format!("Failed to serialize settings: {e}"))?;
+    fs::write(settings_path, json).map_err(|e| format!("Failed to write settings: {e}"))
 }
 
 #[tauri::command]
 pub fn get_settings<R: Runtime>(app: AppHandle<R>) -> Result<AppSettings, String> {
-    let settings_path = get_settings_path(&app);
-    
+    let settings_path = get_settings_path(&app)?;
+
     if !settings_path.exists() {
         let default_settings = AppSettings::default();
-        let json = serde_json::to_string_pretty(&default_settings)
-            .map_err(|e| format!("Failed to serialize default settings: {}", e))?;
-        
-        fs::write(&settings_path, json)
-            .map_err(|e| format!("Failed to write default settings: {}", e))?;
-        
+        write_settings(&app, &default_settings)?;
+
         return Ok(default_settings);
     }
-    
+
     let content = fs::read_to_string(&settings_path)
         .map_err(|e| format!("Failed to read settings file: {}", e))?;
-    
-    serde_json::from_str(&content)
-        .map_err(|e| format!("Failed to parse settings JSON: {}", e))
+
+    serde_json::from_str(&content).map_err(|e| format!("Failed to parse settings JSON: {}", e))
 }
 
 #[tauri::command]
 pub fn save_settings<R: Runtime>(app: AppHandle<R>, settings: AppSettings) -> Result<(), String> {
-    let settings_path = get_settings_path(&app);
-    
-    // 保存设置到文件
-    let json = serde_json::to_string_pretty(&settings)
-        .map_err(|e| format!("Failed to serialize settings: {}", e))?;
-    
-    fs::write(settings_path, json)
-        .map_err(|e| format!("Failed to write settings: {}", e))?;
-    
-    // 如果自动启动设置有变化，同步更新系统自动启动设置
-    if settings.start_at_login {
-        if let Err(e) = app.autolaunch().enable() {
-            eprintln!("Failed to enable autolaunch: {}", e);
-        }
-    } else {
-        if let Err(e) = app.autolaunch().disable() {
-            eprintln!("Failed to disable autolaunch: {}", e);
-        }
-    }
-    
-    Ok(())
+    write_settings(&app, &settings)
 }
 
 #[tauri::command]
@@ -119,10 +102,38 @@ pub fn check_autolaunch<R: Runtime>(app: AppHandle<R>) -> Result<bool, String> {
 #[tauri::command]
 pub fn set_autolaunch<R: Runtime>(app: AppHandle<R>, enable: bool) -> Result<(), String> {
     let mut settings = get_settings(app.clone())?;
-    
-    // 更新设置中的自动启动选项
+    let was_enabled = app
+        .autolaunch()
+        .is_enabled()
+        .map_err(|e| format!("Failed to check autolaunch: {e}"))?;
+
+    if enable {
+        app.autolaunch()
+            .enable()
+            .map_err(|e| format!("Failed to enable autolaunch: {e}"))?;
+    } else {
+        app.autolaunch()
+            .disable()
+            .map_err(|e| format!("Failed to disable autolaunch: {e}"))?;
+    }
+
     settings.start_at_login = enable;
-    
-    // 保存设置并同步系统自动启动设置
-    save_settings(app, settings)
+    if let Err(write_error) = write_settings(&app, &settings) {
+        let rollback_result = if was_enabled {
+            app.autolaunch().enable()
+        } else {
+            app.autolaunch().disable()
+        };
+
+        return match rollback_result {
+            Ok(_) => Err(format!(
+                "Failed to persist autolaunch setting; restored the previous OS state: {write_error}"
+            )),
+            Err(rollback_error) => Err(format!(
+                "Failed to persist autolaunch setting ({write_error}) and failed to restore the previous OS state: {rollback_error}"
+            )),
+        };
+    }
+
+    Ok(())
 }

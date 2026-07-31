@@ -48,7 +48,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { useTheme } from '../lib/useTheme'
 import { 
   X as XIcon, 
   Minus as MinusIcon, 
@@ -58,7 +57,6 @@ import {
 
 const isMaximized = ref(false)
 const isMacOrLinux = ref(false)
-const { isDark } = useTheme()
 
 onMounted(async () => {
   try {

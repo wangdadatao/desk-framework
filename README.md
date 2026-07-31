@@ -19,9 +19,9 @@
 
 ### 先决条件
 
-- [Node.js](https://nodejs.org/) (推荐 16.x 或更高版本)
+- [Node.js](https://nodejs.org/)（18.x 或更高版本）
 - [Rust](https://www.rust-lang.org/tools/install)
-- [Tauri 开发环境](https://tauri.app/v1/guides/getting-started/prerequisites)
+- [Tauri 2 开发环境](https://v2.tauri.app/start/prerequisites/)
 
 ### 安装
 
@@ -47,11 +47,10 @@ npm run tauri
 # 为当前平台构建
 npm run tauri:build
 
-# 为 Windows 构建
-npm run tauri:build:win
-
-# 为 macOS 构建
-npm run tauri:build:mac
+# 交叉构建（须先安装对应 Rust target，并满足平台 SDK/签名要求）
+npm run tauri:build:win:x64
+npm run tauri:build:mac:arm64
+npm run tauri:build:mac:x64
 ```
 
 ## 🔄 创建新项目
@@ -63,7 +62,7 @@ npm run tauri:build:mac
 npm run init
 
 # 或直接指定参数
-npm run init "我的应用" "这是一个很棒的应用" "开发者名称" "com.example.myapp"
+npm run init -- "我的应用" "这是一个很棒的应用" "开发者名称" "com.example.myapp" --slug my-app
 ```
 
 ## 📁 项目结构
@@ -155,4 +154,3 @@ desk-framework/
 
 ## 📄 许可证
 MIT
-
