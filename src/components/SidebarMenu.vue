@@ -2,7 +2,7 @@
   <div class="h-full border-r border-border/40 w-64 p-3 flex flex-col select-none sidebar-bg">
     <!-- App Logo/Title -->
     <div class="flex items-center justify-center py-4">
-      <h2 class="font-semibold text-lg">Desk Framework</h2>
+      <h2 class="font-semibold text-lg">{{ appMeta.name }}</h2>
     </div>
 
     <!-- Menu Items -->
@@ -42,9 +42,17 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import * as LucideIcons from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import {
+  BarChart3Icon,
+  FileTextIcon,
+  FileIcon,
+  HomeIcon,
+  SettingsIcon,
+  UsersIcon
+} from 'lucide-vue-next'
 import { useTheme } from '../lib/useTheme'
+import { appMeta } from '../app-meta'
 
 const router = useRouter()
 const { isDark } = useTheme()
@@ -54,7 +62,13 @@ const routes = computed(() =>
 )
 
 function getIcon(iconName) {
-  return LucideIcons[iconName] || LucideIcons.FileIcon
+  return {
+    BarChart3Icon,
+    FileTextIcon,
+    HomeIcon,
+    SettingsIcon,
+    UsersIcon
+  }[iconName] || FileIcon
 }
 </script>
 

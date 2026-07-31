@@ -1,6 +1,9 @@
 <template>
   <div class="space-y-6">
     <h2 class="text-2xl font-bold">{{ $t('settings.title') }}</h2>
+    <p v-if="saveError" role="alert" class="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+      {{ saveError }}
+    </p>
     <div class="p-6 border rounded-lg bg-card">
       <div class="space-y-6">
         <div>
@@ -60,9 +63,9 @@
         <div class="pt-4 border-t border-border">
           <h3 class="text-lg font-medium mb-2">{{ $t('settings.about') }}</h3>
           <div class="text-sm space-y-1">
-            <p>{{ $t('settings.version') }}: <span class="font-medium">1.0.0</span></p>
-            <p>{{ $t('settings.buildTime') }}: <span class="font-medium">2023-10-01</span></p>
-            <p>{{ $t('settings.developer') }}: <span class="font-medium">Desk Framework Team</span></p>
+            <p>{{ $t('settings.version') }}: <span class="font-medium">{{ appMeta.version }}</span></p>
+            <p>{{ $t('settings.buildTime') }}: <span class="font-medium">{{ $t('common.notAvailable') }}</span></p>
+            <p>{{ $t('settings.developer') }}: <span class="font-medium">{{ appMeta.author }}</span></p>
           </div>
         </div>
       </div>
@@ -74,12 +77,14 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSettingsStore } from '../lib'
+import { appMeta } from '../app-meta'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const settingsStore = useSettingsStore()
 
 const selectedLanguage = ref(settingsStore.language)
 const selectedTheme = ref(settingsStore.themeMode)
+const saveError = ref('')
 
 watch(
   () => settingsStore.language,
@@ -99,15 +104,25 @@ watch(
 )
 
 async function toggleStartAtLogin() {
-  await settingsStore.setAutoLaunch(!settingsStore.startAtLogin)
+  await saveSetting(() => settingsStore.setAutoLaunch(!settingsStore.startAtLogin))
 }
 
 async function changeLanguage() {
-  await settingsStore.setLanguage(selectedLanguage.value)
+  await saveSetting(() => settingsStore.setLanguage(selectedLanguage.value))
 }
 
 async function changeTheme() {
-  await settingsStore.setThemeMode(selectedTheme.value)
+  await saveSetting(() => settingsStore.setThemeMode(selectedTheme.value))
+}
+
+async function saveSetting(action) {
+  saveError.value = ''
+  try {
+    await action()
+  } catch (error) {
+    console.error('Failed to save setting:', error)
+    saveError.value = t('settings.saveFailed')
+  }
 }
 </script>
 

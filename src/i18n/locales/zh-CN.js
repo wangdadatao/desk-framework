@@ -50,7 +50,9 @@ export default {
     about: '关于',
     version: '版本',
     buildTime: '构建时间',
-    developer: '开发者'
+    developer: '开发者',
+    configureDuringInit: '请在初始化时配置',
+    saveFailed: '设置保存失败，请稍后重试。'
   },
   common: {
     online: '在线',
@@ -60,7 +62,8 @@ export default {
     yesterday: '昨天',
     daysAgo: '天前',
     weeksAgo: '周前',
-    showDialog: '显示对话框'
+    showDialog: '显示对话框',
+    notAvailable: '未提供'
   },
   tauriInfo: {
     os: '操作系统'
